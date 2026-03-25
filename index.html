@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover"><script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+    <title>Sky Warrior | Боссы | 1500 очков на уровень</title>
+    <style>
+        * {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background: #000000; 
+            font-family: 'Segoe UI', 'Arial', sans-serif; 
+            color: white; 
+            user-select: none;
+            touch-action: none;
+        }
+        
+        canvas { 
+            display: block; 
+            margin: 0 auto; 
+            background: #000000;
+            width: 100%;
+            height: auto;
+            touch-action: none;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        
+        .screen { 
+            position: absolute; 
+            inset: 0; 
+            background: rgba(0,0,0,0.92); 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 100; 
+            text-align: center; 
+            backdrop-filter: blur(8px);
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .active-screen { display: flex; }
+        
+        .auth-container {
+            background: rgba(0,0,0,0.6);
+            border-radius: 20px;
+            padding: 25px;
+            width: min(90vw, 400px);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.3);
+            margin: 20px;
+        }
+        
+        .auth-input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+        }
+        
+        .auth-input:focus { border-color: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        
+        .auth-btn {
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #ffffff;
+            color: white;
+            padding: 12px 20px;
+            margin: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        
+        .auth-btn:active { background: #ffffff; color: #000; transform: scale(0.97); }
+        
+        .guest-btn {
+            background: rgba(255,170,68,0.3);
+            border-color: #ffaa44;
+            color: #ffaa44;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .code-input {
+            font-size: 24px;
+            letter-spacing: 8px;
+            text-align: center;
+        }
+        
+        .error-msg, .success-msg, .info-msg {
+            font-size: 13px;
+            margin: 8px 0;
+            padding: 8px;
+            border-radius: 8px;
+            display: none;
+        }
+        .error-msg { color: #ff4757; background: rgba(255,71,87,0.1); }
+        .success-msg { color: #2ecc71; background: rgba(46,204,113,0.1); }
+        .info-msg { color: #3498db; background: rgba(52,152,219,0.1); }
+        
+        .user-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            z-index: 200;
+            backdrop-filter: blur(5px);
+            display: flex;
+            gap: 8px;
+            pointer-events: none;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .coins-display {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 200;
+            backdrop-filter: blur(5px);
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            pointer-events: none;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .coins-display span { color: #ffaa44; font-size: 16px; }
+        
+        .difficulty-indicator {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: white;
+            pointer-events: none;
+            z-index: 55;
+            font-family: monospace;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        h1 { color: white; font-size: clamp(28px, 8vw, 50px); margin: 0 0 10px 0; text-shadow: 0 0 20px rgba(255,255,255,0.3); }
+        .subtitle { font-size: clamp(12px, 3.5vw, 18px); color: #ccc; margin-bottom: 20px; }
+        
+        button { 
+            padding: 12px 24px; 
+            border: 2px solid #ffffff; 
+            background: rgba(0,0,0,0.5); 
+            color: white; 
+            cursor: pointer; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            transition: 0.2s; 
+            margin: 5px; 
+            border-radius: 8px;
+        }
+        
+        button:active { background: #ffffff; color: #000; transform: scale(0.97); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .level-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); 
+            gap: 12px; 
+            max-height: 45vh; 
+            overflow-y: auto; 
+            padding: 15px; 
+            background: rgba(0,0,0,0.5); 
+            border-radius: 15px; 
+            max-width: 90vw; 
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .lvl-btn {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+        }
+        
+        .lvl-btn.unlocked { 
+            background: rgba(46, 204, 113, 0.2); 
+            border-color: #2ecc71; 
+            color: #2ecc71; 
+        }
+        
+        .btns { display: flex; flex-direction: column; gap: 12px; margin: 15px; width: min(85vw, 350px); }
+        .plane-btn { 
+            min-height: 55px; 
+            transition: all 0.2s; 
+            background: rgba(0,0,0,0.5); 
+            border-color: #ffffff; 
+            color: white; 
+        }
+        .plane-btn.active { background: #ffffff; color: #000; box-shadow: 0 0 25px rgba(255,255,255,0.5); }
+        .plane-btn.locked { opacity: 0.5; border-color: #ff4757; }
+        
+        .shop-grid, .donate-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            max-height: 50vh;
+            overflow-y: auto;
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            width: min(90vw, 600px);
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .skin-card, .donate-card {
+            background: rgba(0,0,0,0.6);
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.3);
+            text-align: center;
+        }
+        
+        .skin-card:hover, .donate-card:hover { transform: scale(1.02); border-color: #ffaa44; background: rgba(255,170,68,0.1); }
+        .skin-card.owned { border-color: #2ecc71; background: rgba(46,204,113,0.2); }
+        .skin-card.selected { border-color: #ffaa44; background: rgba(255,170,68,0.2); box-shadow: 0 0 15px #ffaa44; }
+        
+        .skin-name { font-weight: bold; font-size: 14px; color: white; }
+        .skin-price { font-size: 11px; color: #ffaa44; margin-top: 5px; }
+        .donate-amount { font-size: 22px; font-weight: bold; color: #ffaa44; }
+        .donate-price { font-size: 14px; color: #aaa; margin: 5px 0; text-decoration: line-through; }
+        .skin-buy { background: rgba(255,255,255,0.2); border-color: #ffffff; color: white; font-size: 11px; padding: 4px 8px; margin-top: 5px; cursor: pointer; }
+        
+        .warning-badge {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            color: #88ff88;
+            pointer-events: none;
+            z-index: 55;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .touch-controls {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            display: none;
+            justify-content: center;
+            gap: 50px;
+            z-index: 60;
+        }
+        
+        .touch-controls.active { display: flex; }
+        
+        .touch-btn {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+            border: 2px solid #ffffff;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            font-size: 32px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .result-buttons { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+        .next-btn { background: rgba(46, 204, 113, 0.2); border-color: #2ecc71; color: #2ecc71; }
+        .revive-btn { background: rgba(255, 170, 68, 0.3); border-color: #ffaa44; color: #ffaa44; }
+        .menu-btn { background: rgba(241, 196, 15, 0.2); border-color: #f1c40f; color: #f1c40f; }
+        
+        #hud {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            font-size: clamp(16px, 5vw, 24px);
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+            pointer-events: none;
+            padding: 10px 20px;
+            z-index: 50;
+        }
+        
+        .timer-text { font-size: 12px; color: #ffaa44; margin-top: 5px; }
+        
+        @media (max-width: 768px) {
+            .touch-btn { width: 55px; height: 55px; font-size: 28px; }
+            .warning-badge, .difficulty-indicator { bottom: 70px; font-size: 8px; }
+            .user-info, .coins-display { font-size: 10px; }
+            .shop-grid, .donate-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+        }
+    </style>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+
+    <div id="auth-screen" class="screen active-screen">
+        <h1>SKY WARRIOR</h1>
+        <div class="auth-container">
+            <h3 style="color:white; margin-bottom:15px;">ВХОД / РЕГИСТРАЦИЯ</h3>
+            <input type="email" id="auth-email" class="auth-input" placeholder="Электронная почта" autocomplete="off">
+            <input type="text" id="auth-code" class="auth-input code-input" placeholder="6-значный код" maxlength="6" autocomplete="off">
+            <div id="auth-error" class="error-msg"></div>
+            <div id="auth-success" class="success-msg"></div>
+            <div id="auth-info" class="info-msg"></div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                <button id="btn-send-code" class="auth-btn">📧 ПОЛУЧИТЬ КОД</button>
+                <button id="btn-verify" class="auth-btn">✅ ПОДТВЕРДИТЬ</button>
+            </div>
+            <button id="btn-guest" class="auth-btn guest-btn">👤 ПРОДОЛЖИТЬ КАК ГОСТЬ</button>
+            <div id="block-timer" class="timer-text" style="display: none;"></div>
+        </div>
+    </div>
+
+    <div id="main-menu-screen" class="screen">
+        <h1>SKY WARRIOR</h1>
+        <p class="subtitle">ДОБРО ПОЖАЛОВАТЬ, <span id="menu-username">ПИЛОТ</span>!</p>
+        <div class="btns">
+            <button id="btn-choose-plane" class="plane-btn">✈️ ВЫБОР САМОЛЕТА</button>
+            <button id="btn-choose-level" class="plane-btn">🎯 ВЫБОР УРОВНЯ</button>
+            <button id="btn-infinity" class="plane-btn">♾️ БЕСКОНЕЧНЫЙ ПОЛЕТ</button>
+            <button id="btn-shop" class="plane-btn">🛍️ МАГАЗИН СКИНОВ</button>
+            <button id="btn-donate" class="plane-btn">💰 ДОНАТ (🪙 ЗА ₽)</button>
+            <button id="btn-logout-menu" style="border-color:#e74c3c; color:#e74c3c;">🚪 ВЫЙТИ ИЗ АККАУНТА</button>
+        </div>
+    </div>
+
+    <div id="plane-select-screen" class="screen">
+        <h1 style="font-size: clamp(32px, 8vw, 40px);">✈️ ВЫБОР САМОЛЕТА</h1>
+        <p class="subtitle">ВЫБЕРИТЕ ВАШ ЛЕТАТЕЛЬНЫЙ АППАРАТ</p>
+        <div class="btns">
+            <button id="btn-plane-kukuruznik" class="plane-btn">🌽 КУКУРУЗНИК (Ан-2) | ❤️ 3 HP | 🔫 0.5 сек</button>
+            <button id="btn-plane-fighter" class="plane-btn">⚡ ИСТРЕБИТЕЛЬ (Су-57) | ❤️ 2 HP | 🔫 0.33 сек | 🔓 25 УР.</button>
+            <button id="btn-plane-bomber" class="plane-btn">💥 БОМБАРДИРОВЩИК (B-52) | ❤️ 4 HP | 🔫 0.75 сек | 💥 3 пули | 🔓 50 УР.</button>
+        </div>
+        <button id="btn-back-to-menu" style="margin-top: 20px; border-color:#e74c3c; color:#e74c3c;">◀ НАЗАД В МЕНЮ</button>
+    </div>
+
+    <div id="shop-screen" class="screen">
+        <h1 style="font-size: clamp(32px, 8vw, 40px);">🛍️ МАГАЗИН СКИНОВ</h1>
+        <p class="subtitle">МОНЕТ: <span id="shop-coins">0</span> 🪙</p>
+        <div class="shop-grid" id="shop-container"></div>
+        <button id="btn-shop-back" style="margin-top: 20px; border-color:#e74c3c; color:#e74c3c;">◀ НАЗАД В МЕНЮ</button>
+    </div>
+
+    <div id="donate-screen" class="screen">
+        <h1 style="font-size: clamp(32px, 8vw, 40px);">💰 ДОНАТ МАГАЗИН</h1>
+        <p class="subtitle">ВАШИ МОНЕТЫ: <span id="donate-coins">0</span> 🪙</p>
+        <div class="donate-grid" id="donate-container"></div>
+        <button id="btn-donate-back" style="margin-top: 20px; border-color:#e74c3c; color:#e74c3c;">◀ НАЗАД В МЕНЮ</button>
+    </div>
+
+    <div id="level-screen" class="screen">
+        <h1>ВЫБОР УРОВНЯ</h1>
+        <p class="subtitle">ДОСТУПНО УРОВНЕЙ: <span id="max-lvl-display">1</span>/100</p>
+        <div class="level-grid" id="levels-container"></div>
+        <button id="btn-levels-back" style="margin-top: 20px; border-color:#e74c3c; color:#e74c3c;">◀ НАЗАД В МЕНЮ</button>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1 id="result-title">ПОРАЖЕНИЕ!</h1>
+        <p class="subtitle" id="result-score">ОЧКИ: 0</p>
+        <p class="subtitle" id="result-coins">🪙 МОНЕТ: 0</p>
+        <div class="result-buttons" id="result-buttons"></div>
+    </div>
+
+    <div id="hud">
+        <div><div id="h-lives">❤️❤️❤️</div></div>
+        <div><div id="h-score">000000</div><div id="h-target">🎯 ЦЕЛЬ: 1500</div></div>
+    </div>
+    
+    <div class="touch-controls" id="touchControls">
+        <button class="touch-btn" id="touchLeft">◀</button>
+        <button class="touch-btn" id="touchRight">▶</button>
+    </div>
+    <div class="user-info" id="userInfo" style="display: none;">
+        <span id="userEmail"></span>
+    </div>
+    <div class="coins-display" id="coinsDisplay">
+        🪙 <span id="coinsValue">0</span>
+    </div>
+    <div class="difficulty-indicator" id="difficultyIndicator">
+        ✈️ ВЫСОТА: 0 м
+    </div>
+    <div class="warning-badge" id="difficultyBadge">⚡ БОТЫ: 1 HP | БОСС: 6 HP | ВОЗРОЖДЕНИЕ: 100🪙</div>
+
+    <canvas id="game"></canvas>
+
+<script>
+    // ============ EMAILJS НАСТРОЙКА ============
+    const EMAILJS_CONFIG = {
+        publicKey: "OdMH_rhTN6IWNkVJB",
+        serviceId: "service_5x9airb",
+        templateId: "template_qrr9p8l"
+    };
+    
+    let emailjsReady = false;
+    
+    async function initEmailJS() {
+        try {
+            if (typeof emailjs !== 'undefined') {
+                await emailjs.init(EMAILJS_CONFIG.publicKey);
+                emailjsReady = true;
+                return true;
+            }
+            return false;
+        } catch(e) {
+            console.error('EmailJS init error:', e);
+            return false;
+        }
+    }
+    
+    async function sendRealEmail(email, code) {
+        if (!emailjsReady) return false;
+        try {
+            await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+                to_email: email, code: code, to_name: email.split('@')[0]
+            });
+            showAuthInfo(`✅ Код отправлен на ${email}`);
+            return true;
+        } catch (error) {
+            console.error('EmailJS error:', error);
+            showAuthError(`❌ Ошибка отправки: ${error.text || 'Проверьте настройки'}`);
+            return false;
+        }
+    }
+    
+    // ============ ОСТАЛЬНОЙ КОД ИГРЫ ============
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    
+    let currentUser = null;
+    let isGuest = false;
+    let failedAttempts = 0;
+    let blockUntil = 0;
+    let usersDB = {};
+    let pendingEmail = null;
+    let pendingCode = null;
+    
+    const LAST_USER_KEY = 'skyWarrior_last_user_v3';
+    
+    function loadUsersDB() {
+        const saved = localStorage.getItem('skyWarrior_users_permanent');
+        if (saved) usersDB = JSON.parse(saved);
+        else usersDB = {};
+    }
+    
+    function saveUsersDB() {
+        localStorage.setItem('skyWarrior_users_permanent', JSON.stringify(usersDB));
+    }
+    
+    function saveLastUser(email) {
+        if (email) localStorage.setItem(LAST_USER_KEY, email);
+        else localStorage.removeItem(LAST_USER_KEY);
+    }
+    
+    function getLastUser() { return localStorage.getItem(LAST_USER_KEY); }
+    
+    function generateCode() { return Math.floor(100000 + Math.random() * 900000).toString(); }
+    
+    async function sendCode(email) {
+        if (blockUntil > Date.now()) {
+            const remaining = Math.ceil((blockUntil - Date.now()) / 1000);
+            showAuthError(`❌ Почта заблокирована на ${remaining} сек`);
+            return false;
+        }
+        if (!email || !email.includes('@')) {
+            showAuthError('❌ Введите корректный email');
+            return false;
+        }
+        pendingEmail = email;
+        pendingCode = generateCode();
+        const sent = await sendRealEmail(email, pendingCode);
+        if (sent) {
+            localStorage.setItem('temp_code_' + email, pendingCode);
+            setTimeout(() => localStorage.removeItem('temp_code_' + email), 300000);
+            return true;
+        }
+        return false;
+    }
+    
+    function verifyCode(email, code) {
+        if (blockUntil > Date.now()) {
+            const remaining = Math.ceil((blockUntil - Date.now()) / 1000);
+            showAuthError(`❌ Почта заблокирована на ${remaining} сек`);
+            return false;
+        }
+        if (!email || !code) {
+            showAuthError('❌ Заполните email и код');
+            return false;
+        }
+        const savedCode = localStorage.getItem('temp_code_' + email);
+        if (savedCode !== code) {
+            failedAttempts++;
+            if (failedAttempts >= 6) {
+                blockUntil = Date.now() + 5 * 60 * 1000;
+                showAuthError(`❌ Слишком много попыток! Блок на 5 минут`);
+                updateBlockTimer();
+                return false;
+            }
+            showAuthError(`❌ Неверный код. Осталось: ${6 - failedAttempts}`);
+            return false;
+        }
+        failedAttempts = 0;
+        blockUntil = 0;
+        
+        if (!usersDB[email]) {
+            usersDB[email] = {
+                email: email, maxLvl: 1, coins: 100,
+                ownedSkins: { kukuruznik: ['default'], fighter: ['default'], bomber: ['default'] },
+                currentSkin: { kukuruznik: 'default', fighter: 'default', bomber: 'default' },
+                unlockedPlanes: { kukuruznik: true, fighter: false, bomber: false }
+            };
+            saveUsersDB();
+            showAuthSuccess('✅ Регистрация успешна! +100 монет');
+        } else {
+            showAuthSuccess('✅ Вход выполнен!');
+        }
+        currentUser = { email: email };
+        isGuest = false;
+        loadUserData();
+        saveLastUser(email);
+        document.getElementById('userEmail').textContent = currentUser.email;
+        document.getElementById('menu-username').textContent = email.split('@')[0];
+        document.getElementById('userInfo').style.display = 'flex';
+        showScreen('main-menu-screen');
+        localStorage.removeItem('temp_code_' + email);
+        return true;
+    }
+    
+    // ГОСТЬ
+    function guestLogin() {
+        const guestId = "Гость_" + Math.floor(Math.random() * 10000);
+        currentUser = { email: guestId, isGuest: true };
+        isGuest = true;
+        maxLvl = 1;
+        coins = 100;
+        unlockedPlanes = { kukuruznik: true, fighter: false, bomber: false };
+        ownedSkins = { kukuruznik: ['default'], fighter: ['default'], bomber: ['default'] };
+        currentSkin = { kukuruznik: 'default', fighter: 'default', bomber: 'default' };
+        updateDisplays();
+        document.getElementById('menu-username').textContent = guestId;
+        document.getElementById('userInfo').style.display = 'flex';
+        document.getElementById('userEmail').textContent = guestId;
+        showScreen('main-menu-screen');
+        showAuthSuccess('✅ Вход как гость! Прогресс не сохраняется.');
+    }
+    
+    function autoLogin() {
+        const lastEmail = getLastUser();
+        if (lastEmail && usersDB[lastEmail]) {
+            currentUser = { email: lastEmail };
+            isGuest = false;
+            loadUserData();
+            document.getElementById('userEmail').textContent = currentUser.email;
+            document.getElementById('menu-username').textContent = lastEmail.split('@')[0];
+            document.getElementById('userInfo').style.display = 'flex';
+            showScreen('main-menu-screen');
+            return true;
+        }
+        return false;
+    }
+    
+    function updateBlockTimer() {
+        const timerDiv = document.getElementById('block-timer');
+        if (blockUntil > Date.now()) {
+            timerDiv.style.display = 'block';
+            const remaining = Math.ceil((blockUntil - Date.now()) / 1000);
+            timerDiv.textContent = `⏰ Блокировка: ${remaining} сек`;
+            setTimeout(updateBlockTimer, 1000);
+        } else {
+            timerDiv.style.display = 'none';
+        }
+    }
+    
+    function showAuthError(msg) {
+        const div = document.getElementById('auth-error');
+        div.textContent = msg;
+        div.style.display = 'block';
+        setTimeout(() => div.style.display = 'none', 5000);
+    }
+    
+    function showAuthSuccess(msg) {
+        const div = document.getElementById('auth-success');
+        div.textContent = msg;
+        div.style.display = 'block';
+        setTimeout(() => div.style.display = 'none', 3000);
+    }
+    
+    function showAuthInfo(msg) {
+        const div = document.getElementById('auth-info');
+        div.textContent = msg;
+        div.style.display = 'block';
+        setTimeout(() => div.style.display = 'none', 5000);
+    }
+    
+    // ИГРОВЫЕ ДАННЫЕ
+    let maxLvl = 1, selectedLvl = 1, isRun = false, isInf = false, score = 0, targetScore = 1500, lives = 3;
+    let invul = 0, frame = 0, planeType = 'kukuruznik';
+    let unlockedPlanes = { kukuruznik: true, fighter: false, bomber: false };
+    let coins = 0;
+    let ownedSkins = { kukuruznik: ['default'], fighter: ['default'], bomber: ['default'] };
+    let currentSkin = { kukuruznik: 'default', fighter: 'default', bomber: 'default' };
+    let player, enemies = [], pBullets = [], eBullets = [], laneW;
+    let particles = [];
+    let bosses = [];
+    let bossSpawned = false;
+    let bossDefeatedThisLevel = false;
+    
+    // Переменная для хранения сохраненного счета при возрождении
+    let savedScore = 0;
+    let isRevived = false;
+    
+    const planeStats = {
+        kukuruznik: { hp: 3, fireDelay: 30, name: 'КУКУРУЗНИК', bullets: 1, speed: 0.26, unlockLevel: 0 },
+        fighter: { hp: 2, fireDelay: 20, name: 'ИСТРЕБИТЕЛЬ', bullets: 1, speed: 0.48, unlockLevel: 25 },
+        bomber: { hp: 4, fireDelay: 45, name: 'БОМБАРДИРОВЩИК', bullets: 3, speed: 0.16, unlockLevel: 50 }
+    };
+    
+    const bossSkins = [
+        { name: 'БОСС ДРАКОН', color1: '#8b0000', color2: '#ff4444', wingColor: '#660000', cockpit: '#ff8888' },
+        { name: 'БОСС ТИТАН', color1: '#4a2a2a', color2: '#8a6a6a', wingColor: '#2a1a1a', cockpit: '#ccaaaa' }
+    ];
+    
+    // Открытие самолета по уровню
+    function unlockPlaneByLevel(planeId) {
+        const plane = planeStats[planeId];
+        if (unlockedPlanes[planeId]) return true;
+        if (maxLvl >= plane.unlockLevel) {
+            unlockedPlanes[planeId] = true;
+            saveUserData();
+            showAuthSuccess(`🎉 ${plane.name} открыт! (достигнут ${plane.unlockLevel} уровень)`);
+            return true;
+        }
+        showAuthError(`❌ ${plane.name} откроется на ${plane.unlockLevel} уровне! Сейчас ${maxLvl} уровень`);
+        return false;
+    }
+    
+    const skinsDB = {
+        kukuruznik: [
+            { id: 'default', name: 'СТАНДАРТНЫЙ', price: 0, color1: '#c0a86a', color2: '#a0884a' },
+            { id: 'military', name: 'ВОЕННЫЙ', price: 500, color1: '#5a7a4a', color2: '#3a5a2a' },
+            { id: 'golden', name: 'ЗОЛОТОЙ', price: 1500, color1: '#ffcc44', color2: '#ccaa33' }
+        ],
+        fighter: [
+            { id: 'default', name: 'СТАНДАРТНЫЙ', price: 0, color1: '#4a6a8a', color2: '#2a4a6a' },
+            { id: 'camo', name: 'КАМУФЛЯЖ', price: 800, color1: '#6a8a5a', color2: '#4a6a3a' },
+            { id: 'night', name: 'НОЧНОЙ', price: 2000, color1: '#2a2a3a', color2: '#1a1a2a' }
+        ],
+        bomber: [
+            { id: 'default', name: 'СТАНДАРТНЫЙ', price: 0, color1: '#6a7a6a', color2: '#4a5a4a' },
+            { id: 'arctic', name: 'АРКТИКА', price: 1000, color1: '#e8f0ff', color2: '#c0c8e0' },
+            { id: 'stealth', name: 'СТЕЛС', price: 2500, color1: '#2a2a2a', color2: '#1a1a2a' }
+        ]
+    };
+    
+    const donatePackages = [
+        { coins: 100, price: 50, rub: "50 ₽", name: "МАЛЫЙ ПАКЕТ" },
+        { coins: 500, price: 200, rub: "200 ₽", name: "СРЕДНИЙ ПАКЕТ" },
+        { coins: 1000, price: 350, rub: "350 ₽", name: "БОЛЬШОЙ ПАКЕТ" },
+        { coins: 10000, price: 3000, rub: "3000 ₽", name: "ГИГАНТСКИЙ ПАКЕТ" }
+    ];
+    
+    function loadUserData() {
+        if (!currentUser || isGuest) return;
+        const userData = usersDB[currentUser.email];
+        if (userData) {
+            maxLvl = userData.maxLvl || 1;
+            coins = userData.coins || 0;
+            ownedSkins = userData.ownedSkins || { kukuruznik: ['default'], fighter: ['default'], bomber: ['default'] };
+            currentSkin = userData.currentSkin || { kukuruznik: 'default', fighter: 'default', bomber: 'default' };
+            unlockedPlanes = userData.unlockedPlanes || { kukuruznik: true, fighter: false, bomber: false };
+            if (maxLvl >= 25) unlockedPlanes.fighter = true;
+            if (maxLvl >= 50) unlockedPlanes.bomber = true;
+        }
+        updateDisplays();
+    }
+    
+    function saveUserData() {
+        if (!currentUser || isGuest) return;
+        if (usersDB[currentUser.email]) {
+            usersDB[currentUser.email].maxLvl = maxLvl;
+            usersDB[currentUser.email].coins = coins;
+            usersDB[currentUser.email].ownedSkins = ownedSkins;
+            usersDB[currentUser.email].currentSkin = currentSkin;
+            usersDB[currentUser.email].unlockedPlanes = unlockedPlanes;
+            saveUsersDB();
+        }
+        updateDisplays();
+    }
+    
+    function updateDisplays() {
+        document.getElementById('coinsValue').innerText = coins;
+        if (document.getElementById('shop-coins')) document.getElementById('shop-coins').innerText = coins;
+        if (document.getElementById('donate-coins')) document.getElementById('donate-coins').innerText = coins;
+        if (document.getElementById('max-lvl-display')) document.getElementById('max-lvl-display').innerText = maxLvl;
+    }
+    
+    function addCoins(amount) { coins += amount; saveUserData(); return coins; }
+    
+    function donate(coinsAmount, priceRub) {
+        if (confirm(`💰 ПОЛУЧИТЬ ${coinsAmount} 🪙 МОНЕТ за ${priceRub} ₽?\n\nЭто симуляция доната. Нажмите ОК для пополнения.`)) {
+            addCoins(coinsAmount);
+            showAuthSuccess(`✅ Оплата прошла! Получено ${coinsAmount} 🪙 монет!`);
+            return true;
+        }
+        return false;
+    }
+    
+    function revivePlayer() {
+        if (coins >= 100) {
+            coins -= 100;
+            savedScore = score;
+            isRevived = true;
+            lives = planeStats[planeType].hp;
+            invul = 60;
+            updateHUD();
+            saveUserData();
+            showAuthSuccess(`✨ Возрождение! -100🪙 | ❤️ ${lives} HP | Счет сохранен: ${savedScore} очков`);
+            return true;
+        } else {
+            showAuthError(`❌ Не хватает монет! Нужно 100🪙, у вас ${coins}`);
+            return false;
+        }
+    }
+    
+    function buySkin(planeType, skinId) {
+        const skin = skinsDB[planeType].find(s => s.id === skinId);
+        if (!skin) return false;
+        if (ownedSkins[planeType].includes(skinId)) return false;
+        if (coins < skin.price) return false;
+        coins -= skin.price;
+        ownedSkins[planeType].push(skinId);
+        saveUserData();
+        return true;
+    }
+    
+    function equipSkin(planeType, skinId) {
+        if (!ownedSkins[planeType].includes(skinId)) return false;
+        currentSkin[planeType] = skinId;
+        saveUserData();
+        return true;
+    }
+    
+    function getSkinColors(planeType) {
+        const skinId = currentSkin[planeType];
+        const skin = skinsDB[planeType].find(s => s.id === skinId);
+        if (skin) return { color1: skin.color1, color2: skin.color2 };
+        return { color1: '#c0a86a', color2: '#a0884a' };
+    }
+    
+    function logout() {
+        currentUser = null;
+        isGuest = false;
+        saveLastUser(null);
+        document.getElementById('userInfo').style.display = 'none';
+        document.getElementById('auth-email').value = '';
+        document.getElementById('auth-code').value = '';
+        showScreen('auth-screen');
+    }
+    
+    // ОТРИСОВКА
+    let stars = [];
+    
+    class Star {
+        constructor(x, y, size, speed) {
+            this.x = x; this.y = y; this.size = size; this.speed = speed;
+            this.brightness = 0.5 + Math.random() * 0.5;
+        }
+        draw() { ctx.fillStyle = `rgba(255,255,200,${this.brightness})`; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+        update() { this.y += this.speed; if (this.y > canvas.height + this.size) { this.y = -this.size; this.x = Math.random() * canvas.width; } }
+    }
+    
+    function initStars() { stars = []; for (let i = 0; i < 200; i++) stars.push(new Star(Math.random() * canvas.width, Math.random() * canvas.height, 1 + Math.random() * 3, 0.15 + Math.random() * 0.4)); }
+    function drawSky() { ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, canvas.width, canvas.height); for (let star of stars) star.draw(); }
+    
+    const enemySkins = [
+        { name: 'КРАСНЫЙ', color1: '#c0392b', color2: '#e74c3c', wingColor: '#a93226', glow: '#ff5533', cockpit: '#ff8888' },
+        { name: 'СИНИЙ', color1: '#2980b9', color2: '#3498db', wingColor: '#1f618d', glow: '#3399ff', cockpit: '#88aaff' },
+        { name: 'ЗЕЛЕНЫЙ', color1: '#27ae60', color2: '#2ecc71', wingColor: '#1e8449', glow: '#33ff66', cockpit: '#aaffaa' }
+    ];
+    
+    function drawSu57(x, y, colors) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = colors.color1;
+        ctx.beginPath(); ctx.moveTo(0, -32); ctx.quadraticCurveTo(-12, -12, -18, 0); ctx.quadraticCurveTo(-12, 8, -6, 14); ctx.lineTo(0, 18); ctx.lineTo(6, 14); ctx.quadraticCurveTo(12, 8, 18, 0); ctx.quadraticCurveTo(12, -12, 0, -32); ctx.fill();
+        ctx.fillStyle = colors.color2; ctx.fillRect(-32, -2, 14, 8); ctx.fillRect(18, -2, 14, 8);
+        ctx.fillStyle = '#7ec8ff'; ctx.beginPath(); ctx.ellipse(0, -12, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.beginPath(); ctx.fillStyle = '#ff8844'; ctx.moveTo(x - 6, y + 22); ctx.lineTo(x, y + 38); ctx.lineTo(x + 6, y + 22); ctx.fill();
+    }
+    
+    function drawKukuruznik(x, y, colors) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = colors.color1;
+        ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(-12, -4); ctx.lineTo(-8, 8); ctx.lineTo(0, 12); ctx.lineTo(8, 8); ctx.lineTo(12, -4); ctx.fill();
+        ctx.fillStyle = '#b89a5a'; ctx.fillRect(-28, -12, 56, 5); ctx.fillRect(-24, 0, 48, 4);
+        ctx.fillStyle = '#7ec8ff'; ctx.fillRect(-6, -6, 12, 8);
+        ctx.restore();
+        ctx.beginPath(); ctx.fillStyle = '#ff8844'; ctx.moveTo(x - 6, y + 18); ctx.lineTo(x, y + 30); ctx.lineTo(x + 6, y + 18); ctx.fill();
+    }
+    
+    function drawB52(x, y, colors) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = colors.color1;
+        ctx.fillRect(-32, -8, 64, 16); ctx.fillRect(-28, -12, 56, 8);
+        ctx.beginPath(); ctx.ellipse(-36, -4, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7ec8ff'; ctx.fillRect(-24, -12, 16, 10);
+        ctx.restore();
+        ctx.beginPath(); ctx.fillStyle = '#ff8844'; ctx.moveTo(x - 14, y + 16); ctx.lineTo(x, y + 30); ctx.lineTo(x + 14, y + 16); ctx.fill();
+    }
+    
+    function drawBossShip(x, y, skin) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = skin.color1;
+        ctx.beginPath(); ctx.moveTo(0, -48); ctx.quadraticCurveTo(-20, -20, -32, 0); ctx.quadraticCurveTo(-20, 14, -12, 24); ctx.lineTo(0, 32); ctx.lineTo(12, 24); ctx.quadraticCurveTo(20, 14, 32, 0); ctx.quadraticCurveTo(20, -20, 0, -48); ctx.fill();
+        ctx.fillStyle = skin.wingColor; ctx.fillRect(-48, -6, 96, 14);
+        ctx.fillStyle = skin.cockpit; ctx.beginPath(); ctx.ellipse(0, -20, 12, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffaa44'; ctx.font = 'bold 16px Arial'; ctx.fillText('BOSS', -22, -35);
+        ctx.fillStyle = '#ffffff'; ctx.font = '12px Arial';
+        ctx.fillText(`HP: ${this.hp}/${this.maxHp}`, -28, -48);
+        ctx.restore();
+        ctx.beginPath(); ctx.fillStyle = '#ff8844'; ctx.moveTo(x - 14, y + 42); ctx.lineTo(x, y + 64); ctx.lineTo(x + 14, y + 42); ctx.fill();
+    }
+    
+    function drawPlayerShip(x, y, type) {
+        const colors = getSkinColors(type);
+        if (type === 'kukuruznik') drawKukuruznik(x, y, colors);
+        else if (type === 'fighter') drawSu57(x, y, colors);
+        else drawB52(x, y, colors);
+    }
+    
+    function drawEnemyShip(x, y, skin) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = skin.color1;
+        ctx.beginPath(); ctx.moveTo(0, 28); ctx.lineTo(-18, 4); ctx.lineTo(-12, -6); ctx.lineTo(0, -12); ctx.lineTo(12, -6); ctx.lineTo(18, 4); ctx.fill();
+        ctx.fillStyle = skin.wingColor; ctx.fillRect(-26, -2, 52, 6);
+        ctx.fillStyle = skin.cockpit; ctx.beginPath(); ctx.ellipse(0, -4, 6, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    }
+    
+    function drawBullet(x, y, isPlayer) {
+        if (isPlayer) { ctx.fillStyle = '#ffaa44'; ctx.fillRect(x - 2, y, 4, 10); ctx.fillStyle = '#ffffaa'; ctx.fillRect(x - 1, y + 3, 2, 5); }
+        else { ctx.fillStyle = '#ff6666'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+    }
+    
+    class Particle {
+        constructor(x, y, color, size = 3) { this.x = x; this.y = y; this.vx = (Math.random() - 0.5) * 4; this.vy = (Math.random() - 0.5) * 4; this.life = 20; this.color = color; this.size = size; }
+        update() { this.x += this.vx; this.y += this.vy; this.life--; return this.life > 0; }
+        draw() { ctx.globalAlpha = this.life / 20; ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    
+    function addExplosion(x, y, color) { for (let i = 0; i < 12; i++) particles.push(new Particle(x, y, color, Math.random() * 3 + 2)); }
+    
+    function resize() {
+        canvas.height = window.innerHeight;
+        canvas.width = Math.min(window.innerWidth, window.innerHeight * 0.7);
+        laneW = canvas.width / 3;
+        if (player && isRun) player.x = (player.lane * laneW) + laneW / 2;
+        initStars();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    
+    let isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile/i.test(navigator.userAgent);
+    
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active-screen'));
+        if(screenId) document.getElementById(screenId).classList.add('active-screen');
+        if (screenId === 'level-screen') generateLevels();
+        if (screenId === 'plane-select-screen') updatePlaneSelect();
+        if (screenId === 'shop-screen') renderShop();
+        if (screenId === 'donate-screen') renderDonate();
+        if (screenId !== null && screenId !== 'auth-screen' && !isRun) document.getElementById('touchControls').classList.remove('active');
+    }
+    
+    function generateLevels() {
+        document.getElementById('max-lvl-display').innerText = maxLvl;
+        const container = document.getElementById('levels-container');
+        container.innerHTML = '';
+        for (let i = 1; i <= 100; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'lvl-btn ' + (i <= maxLvl ? 'unlocked' : '');
+            btn.innerText = i;
+            btn.disabled = i > maxLvl;
+            btn.addEventListener('click', () => { 
+                selectedLvl = i; 
+                isRevived = false;
+                savedScore = 0;
+                bossSpawned = false;
+                bossDefeatedThisLevel = false;
+                start(false); 
+            });
+            container.appendChild(btn);
+        }
+    }
+    
+    function renderShop() {
+        const container = document.getElementById('shop-container');
+        if (!container) return;
+        container.innerHTML = '';
+        updateDisplays();
+        for (const [planeType, skins] of Object.entries(skinsDB)) {
+            const planeName = planeType === 'kukuruznik' ? 'КУКУРУЗНИК' : (planeType === 'fighter' ? 'ИСТРЕБИТЕЛЬ' : 'БОМБАРДИРОВЩИК');
+            for (const skin of skins) {
+                const owned = ownedSkins[planeType].includes(skin.id);
+                const equipped = currentSkin[planeType] === skin.id;
+                const card = document.createElement('div');
+                card.className = `skin-card ${owned ? 'owned' : ''} ${equipped ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <div class="skin-name">${planeName}<br>${skin.name}</div>
+                    ${skin.price > 0 ? `<div class="skin-price">💰 ${skin.price} монет</div>` : '<div class="skin-price">⭐ СТАРТОВЫЙ</div>'}
+                    ${!owned ? `<button class="skin-buy" data-plane="${planeType}" data-skin="${skin.id}">КУПИТЬ</button>` : 
+                      (equipped ? '<div style="font-size:11px; color:#2ecc71;">✅ ВЫБРАН</div>' : 
+                      `<button class="skin-buy" data-plane="${planeType}" data-skin="${skin.id}" style="background:rgba(46,204,113,0.3); border-color:#2ecc71; color:#2ecc71;">ВЫБРАТЬ</button>`)}
+                `;
+                container.appendChild(card);
+            }
+        }
+        document.querySelectorAll('.skin-buy').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const plane = btn.dataset.plane;
+                const skin = btn.dataset.skin;
+                if (ownedSkins[plane].includes(skin)) equipSkin(plane, skin);
+                else if (buySkin(plane, skin)) showAuthSuccess(`✅ Куплен скин ${skinsDB[plane].find(s => s.id === skin).name}!`);
+                else showAuthError(`❌ Не хватает монет! Нужно ${skinsDB[plane].find(s => s.id === skin).price}`);
+                renderShop();
+            });
+        });
+    }
+    
+    function renderDonate() {
+        const container = document.getElementById('donate-container');
+        if (!container) return;
+        container.innerHTML = '';
+        updateDisplays();
+        for (const pack of donatePackages) {
+            const card = document.createElement('div');
+            card.className = 'donate-card';
+            card.innerHTML = `
+                <div class="donate-amount">🪙 ${pack.coins}</div>
+                <div class="donate-price">💰 ${pack.rub}</div>
+                <div class="skin-name">${pack.name}</div>
+                <button class="skin-buy donate-btn" style="margin-top: 10px; background: rgba(255,170,68,0.3); border-color: #ffaa44; color: #ffaa44;">ПОЛУЧИТЬ БЕСПЛАТНО</button>
+            `;
+            card.querySelector('.donate-btn').addEventListener('click', () => donate(pack.coins, pack.price));
+            container.appendChild(card);
+        }
+    }
+    
+    function updatePlaneSelect() {
+        if (maxLvl >= 25) unlockedPlanes.fighter = true;
+        if (maxLvl >= 50) unlockedPlanes.bomber = true;
+        const fighterBtn = document.getElementById('btn-plane-fighter');
+        const bomberBtn = document.getElementById('btn-plane-bomber');
+        if (fighterBtn) {
+            if (!unlockedPlanes.fighter) fighterBtn.classList.add('locked');
+            else fighterBtn.classList.remove('locked');
+        }
+        if (bomberBtn) {
+            if (!unlockedPlanes.bomber) bomberBtn.classList.add('locked');
+            else bomberBtn.classList.remove('locked');
+        }
+        setPlane('kukuruznik');
+    }
+    
+    function setPlane(type) {
+        if ((type === 'fighter' && !unlockedPlanes.fighter) || (type === 'bomber' && !unlockedPlanes.bomber)) return;
+        planeType = type;
+        lives = planeStats[type].hp;
+        document.querySelectorAll('#plane-select-screen .plane-btn').forEach(el => el.classList.remove('active'));
+        const activeBtn = document.getElementById(`btn-plane-${type}`);
+        if (activeBtn) activeBtn.classList.add('active');
+        document.getElementById('h-lives').innerHTML = '❤️'.repeat(lives);
+    }
+    
+    class Boss {
+        constructor(level) {
+            this.x = laneW * 1.5;
+            this.y = -80;
+            this.skin = bossSkins[Math.floor(Math.random() * bossSkins.length)];
+            this.hp = 6;
+            this.maxHp = 6;
+            this.speed = 1.5;
+            this.shootTimer = 0;
+            this.shootDelay = 60; // 1 выстрел в секунду (при 60 fps)
+        }
+        shoot() { 
+            eBullets.push({ x: this.x, y: this.y + 45 });
+        }
+        update() { 
+            this.y += this.speed; 
+            if (++this.shootTimer >= this.shootDelay) { 
+                this.shoot(); 
+                this.shootTimer = 0; 
+            } 
+        }
+        draw() {
+            drawBossShip.call(this, this.x, this.y, this.skin);
+        }
+    }
+    
+    class Enemy {
+        constructor(level) {
+            this.x = (Math.floor(Math.random() * 3) * laneW) + laneW / 2;
+            this.y = -50;
+            this.skin = enemySkins[Math.floor(Math.random() * enemySkins.length)];
+            this.hp = 1;
+            const difficultyBonus = (selectedLvl - 1) * 0.08;
+            this.speed = 4 + difficultyBonus + (isInf ? score / 2000 : 0);
+            this.shootTimer = 0;
+            this.shootDelay = Math.max(35, 42 - Math.floor(selectedLvl / 3));
+        }
+        shoot() { eBullets.push({ x: this.x, y: this.y + 30 }); }
+        update() { this.y += this.speed; if (++this.shootTimer >= this.shootDelay) { this.shoot(); this.shootTimer = 0; } }
+    }
+    
+    function start(inf) {
+        isRun = true; 
+        isInf = inf;
+        bossSpawned = false;
+        bossDefeatedThisLevel = false;
+        bosses = [];
+        
+        if (isRevived && savedScore > 0) {
+            score = savedScore;
+            isRevived = false;
+        } else {
+            score = 0;
+        }
+        
+        lives = planeStats[planeType].hp;
+        frame = 0;
+        targetScore = 1500;
+        enemies = []; 
+        pBullets = []; 
+        eBullets = []; 
+        particles = [];
+        player = { lane: 1, x: laneW * 1.5 };
+        initStars();
+        showScreen(null);
+        document.getElementById('hud').style.display = 'flex';
+        if (isMobile) document.getElementById('touchControls').classList.add('active');
+        updateHUD();
+    }
+    
+    function updateHUD() {
+        document.getElementById('h-lives').innerHTML = '❤️'.repeat(lives) + '🖤'.repeat(planeStats[planeType].hp - lives);
+        document.getElementById('h-score').innerText = score.toString().padStart(6, '0');
+        document.getElementById('h-target').innerText = `🎯 ЦЕЛЬ: 1500`;
+    }
+    
+    function gameOver(win) {
+        isRun = false;
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('touchControls').classList.remove('active');
+        let earnedCoins = 0;
+        if (win && !isInf) {
+            earnedCoins = selectedLvl * 10 + Math.floor(score / 100);
+            addCoins(earnedCoins);
+            if (selectedLvl === maxLvl && maxLvl < 100) { maxLvl++; saveUserData(); }
+        } else if (isInf) { earnedCoins = Math.floor(score / 200); addCoins(earnedCoins); }
+        
+        const resultButtons = document.getElementById('result-buttons');
+        resultButtons.innerHTML = '';
+        
+        if (win && !isInf) {
+            document.getElementById('result-title').innerText = '🌟 ПОБЕДА! 🌟';
+            document.getElementById('result-score').innerHTML = `🏆 ОЧКИ: ${score}`;
+            document.getElementById('result-coins').innerHTML = `🪙 ПОЛУЧЕНО МОНЕТ: +${earnedCoins}`;
+            const nextBtn = document.createElement('button'); nextBtn.innerText = '➡️ ДАЛЕЕ'; nextBtn.className = 'next-btn';
+            nextBtn.onclick = () => { 
+                selectedLvl++; 
+                isRevived = false;
+                savedScore = 0;
+                bossSpawned = false;
+                bossDefeatedThisLevel = false;
+                start(false); 
+            };
+            resultButtons.appendChild(nextBtn);
+            const menuBtn = document.createElement('button'); menuBtn.innerText = '🏠 ГЛАВНОЕ МЕНЮ'; menuBtn.className = 'menu-btn';
+            menuBtn.onclick = () => showScreen('main-menu-screen');
+            resultButtons.appendChild(menuBtn);
+        } else {
+            document.getElementById('result-title').innerText = '💀 ПОРАЖЕНИЕ 💀';
+            document.getElementById('result-score').innerHTML = `🏆 ОЧКИ: ${score}`;
+            document.getElementById('result-coins').innerHTML = `🪙 МОНЕТ: ${coins}`;
+            const reviveBtn = document.createElement('button'); reviveBtn.innerText = `✨ ВОЗРОДИТЬСЯ (100🪙) ✨`; reviveBtn.className = 'revive-btn';
+            reviveBtn.onclick = () => { 
+                if (revivePlayer()) {
+                    start(isInf);
+                } else {
+                    alert('Не хватает монет!');
+                }
+            };
+            resultButtons.appendChild(reviveBtn);
+            const menuBtn = document.createElement('button'); menuBtn.innerText = '🏠 ГЛАВНОЕ МЕНЮ'; menuBtn.className = 'menu-btn';
+            menuBtn.onclick = () => showScreen('main-menu-screen');
+            resultButtons.appendChild(menuBtn);
+        }
+        showScreen('result-screen');
+        saveUserData();
+    }
+    
+    // КНОПКИ
+    document.getElementById('btn-send-code').onclick = () => sendCode(document.getElementById('auth-email').value.trim());
+    document.getElementById('btn-verify').onclick = () => verifyCode(document.getElementById('auth-email').value.trim(), document.getElementById('auth-code').value.trim());
+    document.getElementById('btn-guest').onclick = () => guestLogin();
+    document.getElementById('btn-logout-menu').onclick = logout;
+    document.getElementById('btn-choose-plane').onclick = () => { updatePlaneSelect(); showScreen('plane-select-screen'); };
+    document.getElementById('btn-choose-level').onclick = () => { generateLevels(); showScreen('level-screen'); };
+    document.getElementById('btn-infinity').onclick = () => { selectedLvl = 1; start(true); };
+    document.getElementById('btn-shop').onclick = () => { renderShop(); showScreen('shop-screen'); };
+    document.getElementById('btn-donate').onclick = () => { renderDonate(); showScreen('donate-screen'); };
+    document.getElementById('btn-back-to-menu').onclick = () => showScreen('main-menu-screen');
+    document.getElementById('btn-levels-back').onclick = () => showScreen('main-menu-screen');
+    document.getElementById('btn-shop-back').onclick = () => showScreen('main-menu-screen');
+    document.getElementById('btn-donate-back').onclick = () => showScreen('main-menu-screen');
+    document.getElementById('btn-plane-kukuruznik').onclick = () => setPlane('kukuruznik');
+    document.getElementById('btn-plane-fighter').onclick = () => { if (unlockedPlanes.fighter) setPlane('fighter'); };
+    document.getElementById('btn-plane-bomber').onclick = () => { if (unlockedPlanes.bomber) setPlane('bomber'); };
+    
+    document.getElementById('touchLeft').addEventListener('touchstart', (e) => { e.preventDefault(); if (isRun && player) player.lane = Math.max(0, player.lane - 1); });
+    document.getElementById('touchRight').addEventListener('touchstart', (e) => { e.preventDefault(); if (isRun && player) player.lane = Math.min(2, player.lane + 1); });
+    
+    window.addEventListener('keydown', e => {
+        if (!isRun) return;
+        if (e.key === 'ArrowLeft' && player.lane > 0) { player.lane--; e.preventDefault(); }
+        if (e.key === 'ArrowRight' && player.lane < 2) { player.lane++; e.preventDefault(); }
+    });
+    
+    function loop() {
+        if (isRun) {
+            frame++;
+            drawSky();
+            for (let star of stars) star.update();
+            
+            let tx = (player.lane * laneW) + laneW / 2;
+            player.x += (tx - player.x) * planeStats[planeType].speed;
+            if (invul > 0) invul--;
+            drawPlayerShip(player.x, canvas.height - 100, planeType);
+            
+            if (frame % planeStats[planeType].fireDelay === 0) {
+                const bulletsCount = planeStats[planeType].bullets;
+                if (bulletsCount === 3) {
+                    pBullets.push({ x: player.x - 8, y: canvas.height - 125 });
+                    pBullets.push({ x: player.x, y: canvas.height - 125 });
+                    pBullets.push({ x: player.x + 8, y: canvas.height - 125 });
+                } else { pBullets.push({ x: player.x, y: canvas.height - 125 }); }
+            }
+            for (let i = pBullets.length - 1; i >= 0; i--) { pBullets[i].y -= 14; drawBullet(pBullets[i].x, pBullets[i].y, true); if (pBullets[i].y < -20) pBullets.splice(i, 1); }
+            
+            for (let i = eBullets.length - 1; i >= 0; i--) {
+                eBullets[i].y += 8;
+                drawBullet(eBullets[i].x, eBullets[i].y, false);
+                if (Math.abs(eBullets[i].x - player.x) < 30 && Math.abs(eBullets[i].y - (canvas.height - 100)) < 38 && invul <= 0) {
+                    lives--; invul = 40; eBullets.splice(i, 1); updateHUD(); addExplosion(player.x, canvas.height - 100, '#ffaa66');
+                    if (lives <= 0) gameOver(false);
+                } else if (eBullets[i].y > canvas.height) eBullets.splice(i, 1);
+            }
+            
+            // Спавн обычных врагов
+            let spawnRate = isInf ? Math.max(45, 75 - Math.floor(frame/400)) : Math.max(40, 85 - Math.floor(selectedLvl / 2));
+            if (frame % spawnRate === 0 && bosses.length === 0) {
+                enemies.push(new Enemy(selectedLvl));
+            }
+            
+            // Спавн босса на каждом 10 уровне (только один раз)
+            if (!bossSpawned && !bossDefeatedThisLevel && selectedLvl % 10 === 0 && !isInf && bosses.length === 0) {
+                bossSpawned = true;
+                bosses.push(new Boss(selectedLvl));
+                showAuthSuccess(`🔥 БОСС появился! У него 6 HP! 🔥`);
+            }
+            
+            // Обновление боссов
+            for (let i = bosses.length - 1; i >= 0; i--) {
+                let b = bosses[i];
+                b.update();
+                b.draw();
+                
+                // Проверка попадания пуль в босса
+                for (let pi = pBullets.length - 1; pi >= 0; pi--) {
+                    if (Math.abs(pBullets[pi].x - b.x) < 50 && Math.abs(pBullets[pi].y - b.y) < 50) {
+                        b.hp--;
+                        pBullets.splice(pi, 1);
+                        addExplosion(b.x, b.y, '#ff8844');
+                        if (b.hp <= 0) {
+                            bosses.splice(i, 1);
+                            score += 1500; // Босс дает 1500 очков (сразу победа)
+                            bossDefeatedThisLevel = true;
+                            updateHUD();
+                            addExplosion(b.x, b.y, '#ffaa44');
+                            showAuthSuccess(`💀 БОСС ПОВЕРЖЕН! +1500 очков! 💀`);
+                            // Проверка на победу после убийства босса
+                            if (!isInf && score >= targetScore && isRun) {
+                                gameOver(true);
+                            }
+                        }
+                        break;
+                    }
+                }
+                
+                // Проверка столкновения с игроком
+                if (Math.abs(b.x - player.x) < 50 && Math.abs(b.y - (canvas.height - 100)) < 60 && invul <= 0) {
+                    lives--; invul = 40; updateHUD(); addExplosion(player.x, canvas.height - 100, '#ffaa66');
+                    if (lives <= 0) gameOver(false);
+                }
+                
+                if (b.y > canvas.height + 100) { bosses.splice(i, 1); bossSpawned = false; }
+            }
+            
+            // Обновление обычных врагов
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                e.update();
+                drawEnemyShip(e.x, e.y, e.skin);
+                for (let pi = pBullets.length - 1; pi >= 0; pi--) {
+                    if (Math.abs(pBullets[pi].x - e.x) < 32 && Math.abs(pBullets[pi].y - e.y) < 32) {
+                        enemies.splice(i, 1); pBullets.splice(pi, 1); score += 100; updateHUD(); addExplosion(e.x, e.y, '#ff8844');
+                        break;
+                    }
+                }
+                if (i >= enemies.length) continue;
+                if (Math.abs(e.x - player.x) < 38 && Math.abs(e.y - (canvas.height - 100)) < 42 && invul <= 0) {
+                    lives--; invul = 40; enemies.splice(i, 1); updateHUD(); addExplosion(player.x, canvas.height - 100, '#ffaa66');
+                    if (lives <= 0) gameOver(false);
+                } else if (e.y > canvas.height + 60) { enemies.splice(i, 1); lives--; updateHUD(); if (lives <= 0) gameOver(false); }
+            }
+            
+            for (let i = particles.length - 1; i >= 0; i--) { if (!particles[i].update()) particles.splice(i, 1); else particles[i].draw(); }
+            if (!isInf && score >= targetScore && isRun) gameOver(true);
+        } else { drawSky(); for (let star of stars) star.update(); }
+        requestAnimationFrame(loop);
+    }
+    
+    loadUsersDB();
+    initStars();
+    initEmailJS().then(() => {
+        if (!autoLogin()) {
+            showScreen('auth-screen');
+        }
+    });
+    
+    loop();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>
